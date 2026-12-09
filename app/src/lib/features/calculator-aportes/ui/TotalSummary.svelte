@@ -5,10 +5,10 @@
 
 	let {
 		breakdown,
-		isContratista
+		esContratoPrestacion
 	}: {
 		breakdown: AportesBreakdown;
-		isContratista: boolean;
+		esContratoPrestacion: boolean;
 	} = $props();
 </script>
 
@@ -32,7 +32,7 @@
 			</p>
 		</div>
 
-		{#if isContratista}
+		{#if esContratoPrestacion}
 			<div class="mt-4 grid grid-cols-1 gap-2 border-t border-white/10 pt-4 text-xs sm:grid-cols-2">
 				<div class="flex items-center justify-between gap-3">
 					<span class="text-[#e0e3e5]/70">Paga el independiente</span>
@@ -41,9 +41,9 @@
 					>
 				</div>
 				<div class="flex items-center justify-between gap-3">
-					<span class="text-[#e0e3e5]/70">Paga el contratista</span>
+					<span class="text-[#e0e3e5]/70">Paga el contratante</span>
 					<span class="font-semibold text-white tabular-nums"
-						>{formatCOP(breakdown.contratistaAmount)}</span
+						>{formatCOP(breakdown.contratanteAmount)}</span
 					>
 				</div>
 			</div>

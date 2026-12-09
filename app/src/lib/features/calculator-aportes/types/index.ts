@@ -23,36 +23,42 @@ export interface SocialSecurityData {
 	pension: SocialSecurityRate;
 	arl: ArlClass[];
 	ccf: CcfRate;
+	ibcPorcentajeIngreso: number;
 	ibcMinimo: number;
-	ibcMaximoPension: number;
+	ibcMaximo: number;
 	notaCCF: string;
+	notaArl: string;
 }
 
+export type AportesInputMode = 'ingreso' | 'ibc';
+
 export interface AportesFormData {
-	rawIbc: string;
+	inputMode: AportesInputMode;
+	rawMonto: string;
 	selectedArlId: number;
-	isContratista: boolean;
+	esContratoPrestacion: boolean;
 	includeCcf: boolean;
 }
 
 export interface AportesBreakdown {
-	ibc: number;
+	monto: number;
+	ibc: number; // IBC antes de aplicar mínimo y máximo
 	hasInput: boolean;
-	effectiveIbcSaludPension: number;
-	effectiveIbcPension: number;
-	effectiveIbcArl: number;
-	effectiveIbcCcf: number;
+	effectiveIbc: number; // IBC usado para todos los subsistemas
 	saludAmount: number;
 	pensionAmount: number;
+	fspRate: number; // Fondo de Solidaridad Pensional (%)
+	fspAmount: number;
 	arlRate: number;
 	arlLabel: string;
 	arlAmount: number;
+	arlPagaContratante: boolean;
 	ccfAmount: number;
 	independienteAmount: number;
-	contratistaAmount: number;
+	contratanteAmount: number;
 	totalPila: number;
 	isBelowMin: boolean;
-	isAbovePensionMax: boolean;
+	isAboveMax: boolean;
 }
 
 export interface BreakdownRow {

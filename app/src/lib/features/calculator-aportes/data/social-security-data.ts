@@ -1,16 +1,20 @@
 import type { SocialSecurityData } from '$lib/features/calculator-aportes/types';
+import { LEGAL_2026, ibcMaximo, ibcMinimo, toPercent } from '$lib/shared/legal/colombia-2026';
+
+const { seguridadSocial } = LEGAL_2026;
 
 export const socialSecurityData2026: SocialSecurityData = {
 	salud: {
 		name: 'Salud (EPS)',
-		percentage: 12.5,
+		percentage: toPercent(seguridadSocial.salud),
 		description: 'Aporte al régimen contributivo de salud'
 	},
 	pension: {
 		name: 'Pensión',
-		percentage: 16,
+		percentage: toPercent(seguridadSocial.pension),
 		description: 'Aporte al fondo de pensiones obligatorio'
 	},
+	// Decreto 1772 de 1994: tarifas mínimas por clase de riesgo
 	arl: [
 		{
 			id: 1,
@@ -49,8 +53,11 @@ export const socialSecurityData2026: SocialSecurityData = {
 		description: 'Aporte a caja de compensación familiar',
 		voluntary: true
 	},
-	ibcMinimo: 1_750_905,
-	ibcMaximoPension: 43_772_625,
+	ibcPorcentajeIngreso: toPercent(seguridadSocial.ibcPorcentajeIngreso),
+	ibcMinimo: ibcMinimo(),
+	ibcMaximo: ibcMaximo(),
 	notaCCF:
-		'La caja de compensación familiar no tiene aporte obligatorio para independientes, pero puedes afiliarte voluntariamente. En contratos de prestación de servicios, el contratista aporta el 2%.'
+		'Para independientes la caja de compensación es voluntaria y la paga el propio independiente (2% del IBC).',
+	notaArl:
+		'Con contrato de prestación de servicios mayor a un mes la ARL es obligatoria: la paga el contratista en riesgos I, II y III, y el contratante en riesgos IV y V (Ley 1562 de 2012).'
 };

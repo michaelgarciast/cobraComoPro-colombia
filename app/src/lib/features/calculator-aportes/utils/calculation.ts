@@ -23,14 +23,14 @@ export function displayValue(value: number, hasInput: boolean): string {
 
 export function computeBreakdownRows(
 	breakdown: AportesBreakdown,
-	isContratista: boolean,
 	includeCcf: boolean
 ): BreakdownRow[] {
 	const data = socialSecurityData2026;
+	const ibc = breakdown.effectiveIbc;
 	const rows: BreakdownRow[] = [
 		{
 			concepto: 'Salud (EPS)',
-			ibc: breakdown.effectiveIbcSaludPension,
+			ibc,
 			tarifa: `${data.salud.percentage}%`,
 			valor: breakdown.saludAmount,
 			paga: 'Independiente',
@@ -38,7 +38,7 @@ export function computeBreakdownRows(
 		},
 		{
 			concepto: 'Pensión',
-			ibc: breakdown.effectiveIbcPension,
+			ibc,
 			tarifa: `${data.pension.percentage}%`,
 			valor: breakdown.pensionAmount,
 			paga: 'Independiente',
@@ -46,13 +46,24 @@ export function computeBreakdownRows(
 		}
 	];
 
+	if (breakdown.fspAmount > 0) {
+		rows.push({
+			concepto: 'Fondo de Solidaridad Pensional',
+			ibc,
+			tarifa: `${breakdown.fspRate}%`,
+			valor: breakdown.fspAmount,
+			paga: 'Independiente',
+			color: 'text-sky-200'
+		});
+	}
+
 	if (breakdown.arlRate > 0) {
 		rows.push({
 			concepto: `ARL — ${breakdown.arlLabel}`,
-			ibc: breakdown.effectiveIbcArl,
+			ibc,
 			tarifa: `${breakdown.arlRate}%`,
 			valor: breakdown.arlAmount,
-			paga: isContratista ? 'Contratista' : 'Independiente',
+			paga: breakdown.arlPagaContratante ? 'Contratante' : 'Independiente',
 			color: 'text-amber-300'
 		});
 	}
@@ -60,10 +71,10 @@ export function computeBreakdownRows(
 	if (includeCcf) {
 		rows.push({
 			concepto: 'Caja de Compensación Familiar (CCF)',
-			ibc: breakdown.effectiveIbcCcf,
+			ibc,
 			tarifa: `${data.ccf.percentage}%`,
 			valor: breakdown.ccfAmount,
-			paga: isContratista ? 'Contratista' : 'Independiente',
+			paga: 'Independiente',
 			color: 'text-emerald-300'
 		});
 	}

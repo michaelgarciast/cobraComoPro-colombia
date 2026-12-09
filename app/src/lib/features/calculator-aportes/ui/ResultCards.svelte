@@ -64,6 +64,17 @@
 				accent: 'sky' as AccentKey,
 				icon: clockPath
 			},
+			...(breakdown.fspAmount > 0
+				? [
+						{
+							label: 'Fondo de Solidaridad Pensional',
+							value: breakdown.fspAmount,
+							pct: `${breakdown.fspRate}%`,
+							accent: 'sky' as AccentKey,
+							icon: clockPath
+						}
+					]
+				: []),
 			...(breakdown.arlRate > 0
 				? [
 						{
