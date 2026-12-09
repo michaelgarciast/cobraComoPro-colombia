@@ -56,10 +56,15 @@ export const formData = createFormStore();
 export const activeStep = writable<1 | 2>(1);
 
 // Validaciones
-export const isStep1Valid = derived(
-	formData,
-	($f) => $f.monthlySalary > 0 && !!$f.experienceLevel && !!$f.specialty
-);
+export const isStep1Valid = derived(formData, ($f) => $f.monthlySalary > 0 && !!$f.experienceLevel);
+
+// Campos obligatorios que faltan en el paso 1 (para mensajes de ayuda)
+export const step1Missing = derived(formData, ($f) => {
+	const missing: string[] = [];
+	if (!$f.experienceLevel) missing.push('nivel de experiencia');
+	if (!($f.monthlySalary > 0)) missing.push('sueldo mensual');
+	return missing;
+});
 
 export const isStep2Valid = derived(
 	formData,

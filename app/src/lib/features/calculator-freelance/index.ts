@@ -17,6 +17,7 @@ export {
 	activeStep,
 	isStep1Valid,
 	isStep2Valid,
+	step1Missing,
 	calculationResult,
 	resetCalculator
 } from './stores/calculator-store';
