@@ -1,8 +1,29 @@
+import type { CalculationBreakdown } from '$lib/features/calculator-freelance/types';
+import { formatCOP } from '$lib/features/calculator-freelance/utils/calculation';
 import type { QuoteTemplate, QuoteTemplateId } from '../types/quote';
 
+/** Notas tributarias que dependen de la configuración elegida en la calculadora. */
+export function buildTaxNotes(result: CalculationBreakdown): string[] {
+	const { retenciones } = result;
+	const notes = [
+		retenciones.metodo === 'tablaArt383'
+			? 'Retención en la fuente con la tabla del art. 383 E.T. (par. 2), por tratarse de rentas de trabajo no laborales: pagos mensualizados, descontando aportes obligatorios a salud y pensión y la renta exenta del 25%.'
+			: `Retención en la fuente por honorarios: ${retenciones.detalleFuente} (D. 1625 de 2016, art. 1.2.4.3.1). El cliente la retiene y la paga a la DIAN a nombre del prestador.`
+	];
+	if (retenciones.icaPorMil > 0) {
+		notes.push(
+			`ReteICA estimada de ${retenciones.icaPorMil} por mil según la tarifa del municipio, aplicable si el cliente es agente de retención de ICA.`
+		);
+	}
+	notes.push(
+		result.iva > 0
+			? `El valor está gravado con IVA del 19% (${formatCOP(result.iva)}), que se discrimina en la factura electrónica.`
+			: 'El prestador no es responsable de IVA (art. 437, par. 3, E.T.). Si no está obligado a facturar, el cliente expide el documento soporte electrónico (art. 771-2 E.T.).'
+	);
+	return notes;
+}
+
 const BASE_LEGAL_NOTES = [
-	'Retención en la fuente 11% (Art. 392 E.T.) e ICA 0.966% (Bogotá) aplicables sobre el valor total. El cliente retiene y paga a la DIAN/municipio en nombre del prestador.',
-	'El prestador del servicio no es responsable de IVA. Si el cliente requiere facturación con IVA, asume el costo adicional correspondiente.',
 	'Esta cotización corresponde a prestación de servicios independientes y no genera relación laboral.',
 	'Los valores están expresados en pesos colombianos (COP).'
 ];

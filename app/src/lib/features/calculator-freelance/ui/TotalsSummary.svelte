@@ -116,7 +116,7 @@
 						<div class="flex justify-between text-sm">
 							<span class="text-[#e0e3e5]/70">
 								Retención en la fuente
-								<span class="text-xs text-[#999077]/60">(11% · Art. 392 ET)</span>
+								<span class="text-xs text-[#999077]/60">({result.retenciones.detalleFuente})</span>
 							</span>
 							<span class="font-medium text-[#ffb4aa]"
 								>−{formatCOP(result.retenciones.retencionFuente)}</span
@@ -124,7 +124,7 @@
 						</div>
 						<div class="flex justify-between text-sm">
 							<span class="text-[#e0e3e5]/70">
-								ICA <span class="text-xs text-[#999077]/60">(0.966% · Bogotá)</span>
+								ICA <span class="text-xs text-[#999077]/60">({result.retenciones.icaPorMil}‰)</span>
 							</span>
 							<span class="font-medium text-[#ffb4aa]">−{formatCOP(result.retenciones.ica)}</span>
 						</div>

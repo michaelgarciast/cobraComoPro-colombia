@@ -6,6 +6,7 @@
 	import { formatCOP } from '$lib/features/calculator-freelance/utils/calculation';
 	import { SvelteDate } from 'svelte/reactivity';
 	import type { QuoteTemplate } from '../types/quote';
+	import { buildTaxNotes } from '../data/quote-templates';
 	import type { QuoteStore } from '../stores/quote-store';
 
 	interface Props {
@@ -18,6 +19,7 @@
 	let { quote, result, form, template }: Props = $props();
 
 	let accent = $derived(template.accentColor);
+	let legalNotes = $derived([...buildTaxNotes(result), ...template.legalNotes]);
 	let headerText = $derived(() => {
 		const hex = accent.replace('#', '');
 		const r = parseInt(hex.slice(0, 2), 16);
@@ -205,10 +207,32 @@
 						>{formatCOP(result.subtotal)}</td
 					>
 				</tr>
+				{#if result.extraAmount > 0}
+					<tr>
+						<td class="px-3 py-1.5" colspan="3">Imprevistos y margen</td>
+						<td class="px-3 py-1.5 text-right font-medium text-slate-800"
+							>{formatCOP(result.extraAmount)}</td
+						>
+					</tr>
+				{/if}
+				{#if result.iva > 0}
+					<tr>
+						<td class="px-3 py-1.5" colspan="3">Subtotal antes de IVA</td>
+						<td class="px-3 py-1.5 text-right font-medium text-slate-800"
+							>{formatCOP(result.total)}</td
+						>
+					</tr>
+					<tr>
+						<td class="px-3 py-1.5" colspan="3">IVA 19%</td>
+						<td class="px-3 py-1.5 text-right font-medium text-slate-800"
+							>{formatCOP(result.iva)}</td
+						>
+					</tr>
+				{/if}
 				<tr style="background-color: color-mix(in srgb, {accent} 8%, transparent)">
 					<td class="px-3 py-2 font-bold" colspan="3" style="color: {accent}">TOTAL A COBRAR</td>
 					<td class="px-3 py-2 text-right font-bold" style="color: {accent}"
-						>{formatCOP(result.total)}</td
+						>{formatCOP(result.totalConIva)}</td
 					>
 				</tr>
 			</tbody>
@@ -237,7 +261,7 @@
 				Notas legales
 			</h2>
 			<ul class="list-disc space-y-0.5 pl-3 text-[10px] leading-snug text-slate-600">
-				{#each template.legalNotes as note, i (note + i)}
+				{#each legalNotes as note, i (note + i)}
 					<li>{note}</li>
 				{/each}
 			</ul>

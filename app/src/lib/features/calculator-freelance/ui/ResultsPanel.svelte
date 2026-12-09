@@ -10,9 +10,14 @@
 	} from '$lib/features/calculator-freelance/stores/calculator-store';
 	import {
 		EXPERIENCE_LEVELS,
-		formatCOP
+		FREELANCE_FACTOR,
+		MONTHLY_HOURS,
+		RISK_FACTOR,
+		formatCOP,
+		toTotalHours
 	} from '$lib/features/calculator-freelance/utils/calculation';
 	import { Button, Modal } from '$lib/shared/ui/components';
+	import { LEGAL_2026 } from '$lib/shared/legal/colombia-2026';
 	import ProfileSummary from './ProfileSummary.svelte';
 	import ProjectSummary from './ProjectSummary.svelte';
 	import { copyResult } from './copyResult';
@@ -29,25 +34,19 @@
 	);
 	let projectReady = $derived($formData.durationValue > 0);
 
-	let totalHours = $derived(
-		$formData.durationUnit === 'hours'
-			? $formData.durationValue
-			: $formData.durationUnit === 'days'
-				? $formData.durationValue * 8
-				: $formData.durationValue * 40
-	);
+	let totalHours = $derived(toTotalHours($formData.durationValue, $formData.durationUnit));
 
 	let formulaSteps = $derived(
 		result
 			? [
 					{
-						op: `÷ 192`,
+						op: `÷ ${MONTHLY_HOURS}`,
 						label: 'Base/hora',
-						hint: 'Horas laborales de un mes',
+						hint: 'Horas trabajadas en un mes con la jornada legal de 42 h',
 						value: result.hourlyBase
 					},
 					{
-						op: `× 1.7`,
+						op: `× ${FREELANCE_FACTOR}`,
 						label: 'Factor freelance',
 						hint: 'Cubre prestaciones y aportes que como empleado no pagas',
 						value: result.withFreelanceFactor
@@ -59,7 +58,7 @@
 						value: result.withExperienceFactor
 					},
 					{
-						op: `× 1.2`,
+						op: `× ${RISK_FACTOR}`,
 						label: 'Factor riesgo',
 						hint: 'Colchón por imprevistos y meses sin proyectos',
 						value: result.withRiskFactor
@@ -195,6 +194,12 @@
 							<dt class="font-medium text-white">Neto que recibes</dt>
 							<dd class="font-bold text-[#22C55E]">{formatCOP(result.netoRecibir)}</dd>
 						</div>
+						{#if result.iva > 0}
+							<div class="flex justify-between text-xs">
+								<dt class="text-[#e0e3e5]/60">+ IVA 19% a facturar (lo declaras a la DIAN)</dt>
+								<dd class="text-[#e0e3e5]/80">{formatCOP(result.iva)}</dd>
+							</div>
+						{/if}
 					</dl>
 				</section>
 
@@ -271,6 +276,16 @@
 				<span class="font-medium text-[#ffd200]">Total a cobrar</span>
 				<span class="font-bold text-[#ffd200]">{formatCOP(result?.total ?? 0)}</span>
 			</div>
+			{#if result && result.iva > 0}
+				<div class="flex justify-between text-sm">
+					<span class="text-[#e0e3e5]/70">IVA 19%</span>
+					<span class="font-medium text-white">+{formatCOP(result.iva)}</span>
+				</div>
+				<div class="flex justify-between text-sm">
+					<span class="text-[#e0e3e5]/70">Total factura con IVA</span>
+					<span class="font-medium text-white">{formatCOP(result.totalConIva)}</span>
+				</div>
+			{/if}
 			<div class="flex justify-between border-t border-white/10 pt-3 text-sm">
 				<span class="text-[#ffb4aa]/80">Retenciones estimadas</span>
 				<span class="font-medium text-[#ffb4aa]"
@@ -298,7 +313,7 @@
 			<div class="flex justify-between text-sm">
 				<span class="text-[#e0e3e5]/70">
 					Retención en la fuente
-					<span class="text-xs text-[#999077]/60">(11% · Art. 392 ET)</span>
+					<span class="text-xs text-[#999077]/60">({result?.retenciones.detalleFuente})</span>
 				</span>
 				<span class="font-medium text-[#ffb4aa]"
 					>−{formatCOP(result?.retenciones.retencionFuente ?? 0)}</span
@@ -306,7 +321,7 @@
 			</div>
 			<div class="flex justify-between text-sm">
 				<span class="text-[#e0e3e5]/70">
-					ICA <span class="text-xs text-[#999077]/60">(0.966% · Bogotá)</span>
+					ICA <span class="text-xs text-[#999077]/60">({result?.retenciones.icaPorMil}‰)</span>
 				</span>
 				<span class="font-medium text-[#ffb4aa]">−{formatCOP(result?.retenciones.ica ?? 0)}</span>
 			</div>
@@ -321,8 +336,13 @@
 				<span class="font-bold text-white">{formatCOP(result?.netoRecibir ?? 0)}</span>
 			</div>
 			<p class="pt-1 text-xs leading-relaxed text-white/60">
-				El cliente retiene estos valores y los paga a la DIAN en tu nombre. Puedes descontarlos en
-				tu declaración de renta anual.
+				El cliente retiene estos valores y los paga a la DIAN y al municipio en tu nombre. Puedes
+				descontarlos en tu declaración de renta anual. Valores 2026 con UVT de
+				{formatCOP(LEGAL_2026.uvt)}.
+				{#if result?.retenciones.metodo === 'tablaArt383'}
+					Con la tabla del art. 383 se mensualiza el contrato, se restan tus aportes obligatorios a
+					salud y pensión (IBC = 40%) y el 25% de renta exenta.
+				{/if}
 			</p>
 		</div>
 	{/if}

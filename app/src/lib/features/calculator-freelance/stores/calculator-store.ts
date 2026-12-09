@@ -1,6 +1,7 @@
 import { writable, derived } from 'svelte/store';
 import type { CalculatorFormData } from '../types';
 import { calcularTarifa } from '../utils/calculation';
+import { LEGAL_2026 } from '$lib/shared/legal/colombia-2026';
 
 const STORAGE_KEY = 'calculator-freelance-v2';
 
@@ -11,7 +12,10 @@ const initialState: CalculatorFormData = {
 	serviceType: '',
 	durationValue: 1,
 	durationUnit: 'weeks',
-	extraPercentage: 20
+	extraPercentage: 20,
+	retencionMetodo: 'tarifaFija',
+	icaPorMil: LEGAL_2026.ica.tarifaPorMilDefault,
+	responsableIva: false
 };
 
 function loadFromStorage(): CalculatorFormData {
