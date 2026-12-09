@@ -27,7 +27,7 @@
 	{#if hint}
 		<p class="text-sm font-semibold">{label}</p>
 		<p
-			class="mt-0.5 text-[10px] {active
+			class="mt-0.5 text-xs {active
 				? colorScheme === 'primary'
 					? 'text-[#ffd200]/70'
 					: 'text-[#ffb4aa]/70'

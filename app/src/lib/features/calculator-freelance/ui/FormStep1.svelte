@@ -3,7 +3,8 @@
 	import {
 		formData,
 		activeStep,
-		isStep1Valid
+		isStep1Valid,
+		step1Missing
 	} from '$lib/features/calculator-freelance/stores/calculator-store';
 	import {
 		EXPERIENCE_LEVELS,
@@ -12,6 +13,7 @@
 		parseCOPInput
 	} from '$lib/features/calculator-freelance/utils/calculation';
 	import { Input, Chip, Button } from '$lib/shared/ui/components';
+	import type { ExperienceLevel } from '$lib/features/calculator-freelance/types';
 
 	interface Specialty {
 		id: string;
@@ -47,6 +49,21 @@
 	let salaryDiff = $derived(
 		marketRef > 0 && $formData.monthlySalary > 0 ? $formData.monthlySalary - marketRef : 0
 	);
+
+	// Aviso cuando el sueldo fue precargado con el promedio del mercado
+	let salaryPrefilled = $state(false);
+
+	function maybePrefillSalary() {
+		if ($formData.monthlySalary > 0) return;
+		const suggestion =
+			marketRef > 0
+				? marketRef
+				: (uniqueSpecialties.find((s) => s.id === $formData.specialty)?.salaryAvg ?? 0);
+		if (suggestion > 0) {
+			formData.setField('monthlySalary', suggestion);
+			salaryPrefilled = true;
+		}
+	}
 
 	// Búsqueda de especialidad
 	let searchQuery = $state('');
@@ -89,6 +106,7 @@
 		if (!spec.services.includes($formData.serviceType)) {
 			formData.setField('serviceType', '');
 		}
+		maybePrefillSalary();
 		showDropdown = false;
 		activeIndex = -1;
 	}
@@ -147,8 +165,33 @@
 		}
 	}
 
+	// Nivel de experiencia: navegación con flechas (radiogroup)
+	function handleLevelKeydown(e: KeyboardEvent, index: number) {
+		if (
+			e.key !== 'ArrowRight' &&
+			e.key !== 'ArrowDown' &&
+			e.key !== 'ArrowLeft' &&
+			e.key !== 'ArrowUp'
+		)
+			return;
+		e.preventDefault();
+		const dir = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
+		const next = (index + dir + EXPERIENCE_LEVELS.length) % EXPERIENCE_LEVELS.length;
+		const nextId = EXPERIENCE_LEVELS[next].id;
+		formData.setField('experienceLevel', nextId as ExperienceLevel);
+		maybePrefillSalary();
+		const el = document.getElementById(`level-${nextId}`);
+		el?.focus();
+	}
+
+	function selectLevel(id: ExperienceLevel) {
+		formData.setField('experienceLevel', id);
+		maybePrefillSalary();
+	}
+
 	function handleSalaryInput(e: Event) {
 		const raw = parseCOPInput((e.target as HTMLInputElement).value);
+		salaryPrefilled = false;
 		formData.setField('monthlySalary', raw);
 	}
 
@@ -160,20 +203,91 @@
 <div class="space-y-7">
 	<div>
 		<h2 class="font-[Montserrat] text-lg font-semibold text-white">Tu perfil profesional</h2>
-		<p class="mt-1 text-sm text-[#e0e3e5]/70">Esta información define tu tarifa base por hora</p>
+		<p class="mt-1 text-sm text-[#e0e3e5]">Esta información define tu tarifa base por hora</p>
+		<p class="mt-1 text-xs text-[#999077]">
+			<span class="text-[#ffb4aa]">*</span> Campo obligatorio
+		</p>
+	</div>
+
+	<!-- Especialidad -->
+	<div class="relative" bind:this={containerRef} use:clickOutside>
+		<label for="specialty-search" class="mb-2 block text-sm font-medium text-[#e0e3e5]">
+			Especialidad <span class="text-xs font-normal text-[#999077]">(opcional)</span>
+		</label>
+		<input
+			id="specialty-search"
+			type="text"
+			role="combobox"
+			aria-expanded={showDropdown}
+			aria-controls="specialty-listbox"
+			aria-activedescendant={activeIndex >= 0 ? `specialty-option-${activeIndex}` : undefined}
+			aria-autocomplete="list"
+			bind:this={inputRef}
+			value={searchQuery}
+			oninput={handleSearchInput}
+			onfocus={handleSearchFocus}
+			onkeydown={handleSearchKeydown}
+			placeholder="Escribe tu especialidad..."
+			class="w-full rounded-lg border border-white/10 bg-[#191c1e] px-4 py-3 text-sm text-white placeholder-[#666f75] transition-colors outline-none focus:border-[#ffd200] focus:ring-1 focus:ring-[#ffd200]"
+		/>
+		{#if showDropdown && filteredList().length > 0}
+			<div
+				bind:this={dropdownRef}
+				id="specialty-listbox"
+				role="listbox"
+				aria-label="Especialidades"
+				class="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-white/10 bg-[#272a2c] shadow-lg"
+			>
+				{#each filteredList() as spec, i (spec.id)}
+					{@const highlighted = i === activeIndex}
+					<button
+						type="button"
+						role="option"
+						id="specialty-option-{i}"
+						aria-selected={highlighted}
+						onmousedown={(e) => {
+							e.preventDefault();
+							selectSpecialty(spec.id);
+						}}
+						class="w-full px-4 py-2.5 text-left text-sm text-[#e0e3e5] transition-colors
+							{highlighted ? 'bg-[#ffd200]/20 text-white' : 'hover:bg-[#323537]'}"
+					>
+						<span class="font-medium">{spec.title}</span>
+						<span class="ml-2 text-xs text-[#999077]">{spec.category}</span>
+					</button>
+				{/each}
+			</div>
+		{/if}
+		{#if selectedSpecialty}
+			<div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+				<span class="text-[#999077]">Referencia:</span>
+				<span class="font-medium text-[#e0e3e5]">{formatCOP(selectedSpecialty.salaryAvg)}/mes</span>
+				<span class="text-[#999077]">· Tarifa freelance:</span>
+				<span class="font-medium text-[#ffd200]"
+					>{formatCOP(
+						selectedSpecialty.freelanceRateAvg
+					)}/{selectedSpecialty.freelanceRateUnit}</span
+				>
+			</div>
+		{/if}
 	</div>
 
 	<!-- Nivel de experiencia -->
 	<div>
-		<span class="mb-3 block text-sm font-medium text-[#e0e3e5]/80">
+		<span id="level-label" class="mb-3 block text-sm font-medium text-[#e0e3e5]">
 			Nivel de experiencia <span class="text-[#ffb4aa]">*</span>
 		</span>
-		<div class="grid grid-cols-2 gap-2">
-			{#each EXPERIENCE_LEVELS as level (level.id)}
+		<div class="grid grid-cols-2 gap-2" role="radiogroup" aria-labelledby="level-label">
+			{#each EXPERIENCE_LEVELS as level, i (level.id)}
 				{@const selected = $formData.experienceLevel === level.id}
 				<button
 					type="button"
-					onclick={() => formData.setField('experienceLevel', level.id)}
+					id="level-{level.id}"
+					role="radio"
+					aria-checked={selected}
+					tabindex={selected || (!$formData.experienceLevel && i === 0) ? 0 : -1}
+					onclick={() => selectLevel(level.id)}
+					onkeydown={(e) => handleLevelKeydown(e, i)}
 					class="group rounded-lg border p-3.5 text-left transition-all duration-150
 						{selected
 						? 'border-[#ffd200] bg-[#ffd200]/10 ring-1 ring-[#ffd200]'
@@ -213,8 +327,8 @@
 
 	<!-- Sueldo -->
 	<div>
-		<label for="salary" class="mb-2 block text-sm font-medium text-[#e0e3e5]/80">
-			Último sueldo o promedio del mercado <span class="text-[#ffb4aa]">*</span>
+		<label for="salary" class="mb-2 block text-sm font-medium text-[#e0e3e5]">
+			¿Cuánto ganarías como empleado al mes? <span class="text-[#ffb4aa]">*</span>
 		</label>
 		<Input
 			id="salary"
@@ -223,13 +337,19 @@
 			placeholder="Ej: 5.000.000"
 			prefix="$"
 			suffix="COP/mes"
+			aria-required="true"
 			value={formatCOPInput($formData.monthlySalary)}
 			oninput={handleSalaryInput}
 		/>
-		{#if suggestedSalary > 0 && $formData.monthlySalary !== suggestedSalary}
+		{#if salaryPrefilled && $formData.monthlySalary === suggestedSalary && suggestedSalary > 0}
+			<p class="mt-2 text-xs text-[#ffd200]">Usamos el promedio del mercado, puedes cambiarlo.</p>
+		{:else if suggestedSalary > 0 && $formData.monthlySalary !== suggestedSalary}
 			<button
 				type="button"
-				onclick={() => formData.setField('monthlySalary', suggestedSalary)}
+				onclick={() => {
+					formData.setField('monthlySalary', suggestedSalary);
+					salaryPrefilled = true;
+				}}
 				class="mt-2 rounded-lg border border-[#ffd200]/40 bg-[#ffd200]/10 px-3 py-1.5 text-xs font-medium text-[#ffd200] transition-colors hover:bg-[#ffd200]/20"
 			>
 				¿No lo sabes? Usar el promedio del mercado: {formatCOP(suggestedSalary)}
@@ -253,63 +373,9 @@
 		</div>
 	</div>
 
-	<!-- Especialidad -->
-	<div class="relative" bind:this={containerRef} use:clickOutside>
-		<label for="specialty-search" class="mb-2 block text-sm font-medium text-[#e0e3e5]/80">
-			Especialidad <span class="text-[#ffb4aa]">*</span>
-		</label>
-		<input
-			id="specialty-search"
-			type="text"
-			bind:this={inputRef}
-			value={searchQuery}
-			oninput={handleSearchInput}
-			onfocus={handleSearchFocus}
-			onkeydown={handleSearchKeydown}
-			placeholder="Escribe tu especialidad..."
-			class="w-full rounded-lg border border-white/10 bg-[#191c1e] px-4 py-3 text-sm text-white placeholder-[#666f75] transition-colors outline-none focus:border-[#ffd200] focus:ring-1 focus:ring-[#ffd200]"
-		/>
-		{#if showDropdown && filteredList().length > 0}
-			<div
-				bind:this={dropdownRef}
-				class="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-white/10 bg-[#272a2c] shadow-lg"
-			>
-				{#each filteredList() as spec, i (spec.id)}
-					{@const highlighted = i === activeIndex}
-					<button
-						type="button"
-						onmousedown={(e) => {
-							e.preventDefault();
-							selectSpecialty(spec.id);
-						}}
-						class="w-full px-4 py-2.5 text-left text-sm text-[#e0e3e5] transition-colors
-							{highlighted ? 'bg-[#ffd200]/20 text-white' : 'hover:bg-[#323537]'}"
-					>
-						<span class="font-medium">{spec.title}</span>
-						<span class="ml-2 text-xs text-[#999077]">{spec.category}</span>
-					</button>
-				{/each}
-			</div>
-		{/if}
-		{#if selectedSpecialty}
-			<div class="mt-2 flex items-center gap-2 text-xs">
-				<span class="text-[#999077]">Referencia:</span>
-				<span class="font-medium text-[#e0e3e5]/80"
-					>{formatCOP(selectedSpecialty.salaryAvg)}/mes</span
-				>
-				<span class="text-[#999077]">· Tarifa freelance:</span>
-				<span class="font-medium text-[#ffd200]"
-					>{formatCOP(
-						selectedSpecialty.freelanceRateAvg
-					)}/{selectedSpecialty.freelanceRateUnit}</span
-				>
-			</div>
-		{/if}
-	</div>
-
 	<!-- Tipo de servicio -->
 	<div>
-		<label for="service" class="mb-2 block text-sm font-medium text-[#e0e3e5]/80">
+		<label for="service" class="mb-2 block text-sm font-medium text-[#e0e3e5]">
 			Tipo de servicio <span class="text-xs font-normal text-[#999077]"
 				>(opcional · aparecerá en tu cotización)</span
 			>
@@ -331,6 +397,12 @@
 			oninput={(e) => formData.setField('serviceType', (e.target as HTMLInputElement).value)}
 		/>
 	</div>
+
+	{#if !$isStep1Valid && $step1Missing.length > 0}
+		<p class="text-sm text-[#999077]" aria-live="polite">
+			Te falta: <span class="font-medium text-[#ffd200]">{$step1Missing.join(' y ')}</span>
+		</p>
+	{/if}
 
 	<Button
 		as="button"
