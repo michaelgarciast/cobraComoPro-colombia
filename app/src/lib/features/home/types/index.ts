@@ -38,14 +38,12 @@ export interface LaborData2026 {
 		incremento: string;
 	};
 	jornadaLaboral: {
-		actual: {
+		anterior: {
 			horasSemanales: number;
-			horasDiarias: number;
 			vigenteHasta: string;
 		};
-		nueva: {
+		vigente: {
 			horasSemanales: number;
-			horasDiarias: number;
 			vigenteDesde: string;
 		};
 		ley: string;

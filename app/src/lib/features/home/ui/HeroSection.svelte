@@ -28,7 +28,7 @@
 		},
 		{
 			label: 'Jornada legal semanal',
-			value: `${laborData2026.jornadaLaboral.nueva.horasSemanales} horas`,
+			value: `${laborData2026.jornadaLaboral.vigente.horasSemanales} horas`,
 			tag: 'desde jul 2026'
 		}
 	];
