@@ -7,8 +7,15 @@
 		isStep1Valid
 	} from '$lib/features/calculator-freelance';
 	import { TricolorBar } from '$lib/shared/ui/components';
-	import { MONTHLY_HOURS } from '$lib/features/calculator-freelance/utils/calculation';
-	import { LEGAL_2026 } from '$lib/shared/legal/colombia-2026';
+	import { calculationResult } from '$lib/features/calculator-freelance';
+	import { formatCOP } from '$lib/features/calculator-freelance/utils/calculation';
+
+	let result = $derived($calculationResult);
+	let showStickyBar = $derived($activeStep === 2 && result !== null && $isStep1Valid);
+
+	function scrollToResults() {
+		document.getElementById('resultados')?.scrollIntoView({ behavior: 'smooth' });
+	}
 
 	let { data } = $props();
 </script>
@@ -43,7 +50,7 @@
 		>
 			<div class="mx-auto max-w-3xl space-y-6 text-center">
 				<div
-					class="reveal-up inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-[10px] font-semibold tracking-[0.25em] text-white/70 uppercase sm:px-5 sm:text-xs sm:tracking-[0.3em]"
+					class="reveal-up inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold tracking-[0.25em] text-white/70 uppercase sm:px-5 sm:tracking-[0.3em]"
 				>
 					<span class="flex items-center gap-1">
 						<span class="h-2 w-2 rounded-full bg-[#ffd200]"></span>
@@ -84,7 +91,7 @@
 				>
 					<TricolorBar class="absolute inset-x-0 top-0 h-1" />
 					<p
-						class="mb-6 flex items-center gap-2 text-[10px] font-semibold tracking-[0.2em] text-white/50 uppercase"
+						class="mb-6 flex items-center gap-2 text-xs font-semibold tracking-[0.2em] text-white/70 uppercase"
 					>
 						<span class="font-[Montserrat] text-base font-extrabold text-[#ffd200]">01</span>
 						Tu perfil y proyecto
@@ -112,7 +119,7 @@
 								</span>
 							{:else}
 								<span
-									class="flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold
+									class="flex h-4 w-4 items-center justify-center rounded-full text-xs font-bold
 								{$activeStep === 1 ? 'bg-[#ffd200] text-[#3b2f00]' : 'bg-[#272a2c] text-[#999077]'}">1</span
 								>
 							{/if}
@@ -120,11 +127,13 @@
 						</button>
 						<button
 							onclick={() => activeStep.set(2)}
-							class="relative flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium transition-all duration-150
+							disabled={!$isStep1Valid}
+							title={$isStep1Valid ? undefined : 'Completa primero tu nivel y sueldo'}
+							class="relative flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50
 							{$activeStep === 2 ? 'bg-[#323537] text-white shadow-sm' : 'text-[#999077] hover:text-[#e0e3e5]'}"
 						>
 							<span
-								class="flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold
+								class="flex h-4 w-4 items-center justify-center rounded-full text-xs font-bold
 							{$activeStep === 2 ? 'bg-[#ffd200] text-[#3b2f00]' : 'bg-[#272a2c] text-[#999077]'}">2</span
 							>
 							Proyecto
@@ -141,11 +150,12 @@
 
 			<!-- Columna derecha: sticky en desktop -->
 			<div
-				class="relative overflow-hidden rounded-2xl border border-white/10 bg-[#1d2022] p-6 shadow-[0_10px_30px_rgba(0,0,0,0.3)] backdrop-blur-sm sm:p-8 lg:sticky lg:top-8"
+				id="resultados"
+				class="relative scroll-mt-4 overflow-hidden rounded-2xl border border-white/10 bg-[#1d2022] p-6 shadow-[0_10px_30px_rgba(0,0,0,0.3)] backdrop-blur-sm sm:p-8 lg:sticky lg:top-8"
 			>
 				<div class="absolute inset-x-0 top-0 h-1 bg-[#1e4fc2]"></div>
 				<p
-					class="mb-6 flex items-center gap-2 text-[10px] font-semibold tracking-[0.2em] text-white/50 uppercase"
+					class="mb-6 flex items-center gap-2 text-xs font-semibold tracking-[0.2em] text-white/70 uppercase"
 				>
 					<span class="font-[Montserrat] text-base font-extrabold text-[#1e4fc2]">02</span>
 					Tu tarifa y retenciones
@@ -156,15 +166,42 @@
 
 		<!-- Nota al pie -->
 		<aside
-			class="relative mx-auto mt-10 max-w-3xl overflow-hidden rounded-xl border border-white/10 bg-white/3 p-4 pl-5 text-xs leading-relaxed text-[#e0e3e5]/60"
+			class="relative mx-auto mt-10 max-w-3xl overflow-hidden rounded-xl border border-white/10 bg-white/3 p-4 pl-5 text-sm leading-relaxed text-[#e0e3e5]"
 		>
 			<div class="absolute inset-y-0 left-0 w-1 bg-[#ffd200]/50"></div>
-			<p class="mb-1 font-semibold text-[#e0e3e5]/80">Cómo se calcula tu tarifa</p>
 			<p>
-				Fórmula: sueldo ÷ {MONTHLY_HOURS} h (jornada legal de 42 h) × 1.7 × nivel × 1.2 = tarifa/hora
-				· Retención en la fuente: 10%/11% (art. 392 ET) o tabla del art. 383 ET · ICA según tu municipio
-				· Valores 2026, revisados el {LEGAL_2026.ultimaRevision}.
+				Calculamos tu tarifa a partir de lo que ganarías como empleado, sumamos lo que un empleador
+				pagaría por ti (prestaciones y aportes) y un colchón para los meses sin proyectos. Las
+				retenciones son anticipos de impuestos que el cliente paga en tu nombre: no son plata
+				perdida.
 			</p>
 		</aside>
 	</div>
+
+	<!-- Barra fija inferior en móvil -->
+	{#if showStickyBar && result}
+		<div
+			class="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#1d2022]/95 px-5 py-3 backdrop-blur-sm lg:hidden"
+		>
+			<div class="flex items-center justify-between gap-3">
+				<div class="min-w-0">
+					<p class="truncate font-[Montserrat] text-lg font-bold text-[#ffd200]">
+						Cobra {formatCOP(result.totalSugerido)}
+					</p>
+					<p class="truncate text-xs text-[#999077]">
+						Recibes {formatCOP(result.netoRecibir)}
+					</p>
+				</div>
+				<button
+					type="button"
+					onclick={scrollToResults}
+					class="shrink-0 rounded-lg border border-[#ffd200]/40 bg-[#ffd200]/10 px-4 py-2 text-sm font-medium text-[#ffd200] transition-colors hover:bg-[#ffd200]/20"
+				>
+					Ver detalle
+				</button>
+			</div>
+		</div>
+		<!-- Espacio para que la barra no tape contenido -->
+		<div class="h-20 lg:hidden"></div>
+	{/if}
 </div>
