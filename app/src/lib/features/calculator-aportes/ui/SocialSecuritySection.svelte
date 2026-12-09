@@ -12,9 +12,7 @@
 	import AlertMessages from './AlertMessages.svelte';
 
 	let breakdown = $derived($aportesBreakdown);
-	let rows = $derived(
-		computeBreakdownRows(breakdown, $formData.isContratista, $formData.includeCcf)
-	);
+	let rows = $derived(computeBreakdownRows(breakdown, $formData.includeCcf));
 	let showBreakdownModal = $state(false);
 </script>
 
@@ -64,8 +62,8 @@
 				class="reveal-up mx-auto max-w-xl text-base leading-relaxed text-pretty text-[#e0e3e5]/75 sm:text-lg"
 				style="animation-delay:0.2s"
 			>
-				Ingresa tu ingreso base y tipo de vínculo para estimar tu cotización mensual a salud,
-				pensión y ARL. Valores oficiales para independientes en Colombia.
+				Ingresa tu ingreso mensual (o tu IBC) y tipo de vínculo para estimar tu cotización mensual a
+				salud, pensión y ARL. Valores oficiales 2026 para independientes en Colombia.
 			</p>
 		</header>
 
@@ -96,7 +94,7 @@
 					Tu cotización mensual
 				</p>
 				<ResultCards {breakdown} includeCcf={$formData.includeCcf} />
-				<TotalSummary {breakdown} isContratista={$formData.isContratista} />
+				<TotalSummary {breakdown} esContratoPrestacion={$formData.esContratoPrestacion} />
 
 				{#if breakdown.hasInput}
 					<button

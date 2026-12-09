@@ -5,11 +5,11 @@
 
 	let {
 		breakdown,
-		isContratista,
+		esContratoPrestacion,
 		includeCcf
 	}: {
 		breakdown: AportesBreakdown;
-		isContratista: boolean;
+		esContratoPrestacion: boolean;
 		includeCcf: boolean;
 	} = $props();
 
@@ -17,22 +17,7 @@
 
 	async function handleCopy() {
 		if (!breakdown.hasInput) return;
-		await copyResult({
-			ibc: breakdown.ibc,
-			ibcUsadoSaludPension: breakdown.effectiveIbcSaludPension,
-			ibcUsadoPension: breakdown.effectiveIbcPension,
-			arlRate: breakdown.arlRate,
-			arlLabel: breakdown.arlLabel,
-			includeCcf,
-			isContratista,
-			saludAmount: breakdown.saludAmount,
-			pensionAmount: breakdown.pensionAmount,
-			arlAmount: breakdown.arlAmount,
-			ccfAmount: breakdown.ccfAmount,
-			independienteTotal: breakdown.independienteAmount,
-			contratistaTotal: breakdown.contratistaAmount,
-			totalPila: breakdown.totalPila
-		});
+		await copyResult({ breakdown, includeCcf, esContratoPrestacion });
 		copied = true;
 		setTimeout(() => (copied = false), 2000);
 	}

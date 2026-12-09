@@ -1,3 +1,5 @@
+import type { AportesBreakdown } from '$lib/features/calculator-aportes/types';
+
 function formatCOP(value: number): string {
 	return new Intl.NumberFormat('es-CO', {
 		style: 'currency',
@@ -7,73 +9,47 @@ function formatCOP(value: number): string {
 }
 
 interface CopyParams {
-	ibc: number;
-	ibcUsadoSaludPension: number;
-	ibcUsadoPension: number;
-	arlRate: number;
-	arlLabel: string;
+	breakdown: AportesBreakdown;
 	includeCcf: boolean;
-	isContratista: boolean;
-	saludAmount: number;
-	pensionAmount: number;
-	arlAmount: number;
-	ccfAmount: number;
-	independienteTotal: number;
-	contratistaTotal: number;
-	totalPila: number;
+	esContratoPrestacion: boolean;
 }
 
-export async function copyResult(params: CopyParams): Promise<void> {
-	const {
-		ibc,
-		ibcUsadoSaludPension,
-		ibcUsadoPension,
-		arlRate,
-		arlLabel,
-		includeCcf,
-		isContratista,
-		saludAmount,
-		pensionAmount,
-		arlAmount,
-		ccfAmount,
-		independienteTotal,
-		contratistaTotal,
-		totalPila
-	} = params;
-
+export async function copyResult({
+	breakdown,
+	includeCcf,
+	esContratoPrestacion
+}: CopyParams): Promise<void> {
+	const b = breakdown;
 	const lines: string[] = [
 		'🧮 COTIZACIÓN DE APORTES — CobraComoPro',
 		'',
-		`📌 IBC declarado: ${formatCOP(ibc)}`,
-		`📌 IBC usado salud: ${formatCOP(ibcUsadoSaludPension)}`,
-		`📌 IBC usado pensión: ${formatCOP(ibcUsadoPension)}`,
-		`📌 ARL: ${arlLabel} (${arlRate}%)`,
-		`📌 Modo: ${isContratista ? 'Contrato de prestación de servicios' : 'Independiente'}`,
+		`📌 IBC calculado: ${formatCOP(b.ibc)}`,
+		`📌 IBC usado: ${formatCOP(b.effectiveIbc)}`,
+		`📌 ARL: ${b.arlLabel || 'No incluida'} (${b.arlRate}%)`,
+		`📌 Modo: ${esContratoPrestacion ? 'Contrato de prestación de servicios' : 'Independiente'}`,
 		`📌 CCF: ${includeCcf ? 'Incluido (2%)' : 'No incluido'}`,
 		'',
 		'📊 DISTRIBUCIÓN DE APORTES:',
-		`  • Salud (EPS): ${formatCOP(saludAmount)}`,
-		`  • Pensión: ${formatCOP(pensionAmount)}`,
-		`  • ARL: ${formatCOP(arlAmount)}`
+		`  • Salud (EPS): ${formatCOP(b.saludAmount)}`,
+		`  • Pensión: ${formatCOP(b.pensionAmount)}`
 	];
 
-	if (includeCcf) {
-		lines.push(`  • CCF: ${formatCOP(ccfAmount)}`);
+	if (b.fspAmount > 0) {
+		lines.push(`  • Fondo de Solidaridad Pensional (${b.fspRate}%): ${formatCOP(b.fspAmount)}`);
 	}
+	lines.push(`  • ARL: ${formatCOP(b.arlAmount)}`);
+	if (includeCcf) lines.push(`  • CCF: ${formatCOP(b.ccfAmount)}`);
 
 	lines.push('');
 
-	if (isContratista) {
-		lines.push(`👤 Paga el independiente: ${formatCOP(independienteTotal)}`);
-		lines.push(`🏢 Paga el contratista: ${formatCOP(contratistaTotal)}`);
-		lines.push(`💰 Total planilla PILA: ${formatCOP(totalPila)}`);
-	} else {
-		lines.push(`💰 Total aportes mensuales: ${formatCOP(totalPila)}`);
+	if (esContratoPrestacion) {
+		lines.push(`👤 Paga el independiente: ${formatCOP(b.independienteAmount)}`);
+		lines.push(`🏢 Paga el contratante: ${formatCOP(b.contratanteAmount)}`);
 	}
+	lines.push(`💰 Total planilla PILA: ${formatCOP(b.totalPila)}`);
 
 	lines.push('');
 	lines.push('Calculado con tarifas oficiales Colombia 2026 · cobracomopro.com');
 
-	const text = lines.join('\n');
-	await navigator.clipboard.writeText(text);
+	await navigator.clipboard.writeText(lines.join('\n'));
 }
