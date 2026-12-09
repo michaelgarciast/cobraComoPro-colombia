@@ -41,7 +41,7 @@
 			? [
 					{
 						op: `÷ ${MONTHLY_HOURS}`,
-						label: 'Base/hora',
+						label: 'Base por hora',
 						hint: 'Horas trabajadas en un mes con la jornada legal de 42 h',
 						value: result.hourlyBase
 					},
@@ -59,8 +59,8 @@
 					},
 					{
 						op: `× ${RISK_FACTOR}`,
-						label: 'Factor riesgo',
-						hint: 'Colchón por imprevistos y meses sin proyectos',
+						label: 'Meses sin proyectos',
+						hint: 'Colchón para los meses en que no tienes clientes',
 						value: result.withRiskFactor
 					}
 				]
@@ -73,25 +73,30 @@
 			const u = $formData.durationUnit;
 			if (!projectReady) return '';
 			if (u === 'hours') return `${v} hora${v !== 1 ? 's' : ''}`;
-			if (u === 'days') return `${v} día${v !== 1 ? 's' : ''} · ${totalHours} hrs`;
-			return `${v} semana${v !== 1 ? 's' : ''} · ${totalHours} hrs`;
+			if (u === 'days') return `${v} día${v !== 1 ? 's' : ''} · ${totalHours} horas`;
+			return `${v} semana${v !== 1 ? 's' : ''} · ${totalHours} horas`;
 		})()
 	);
 
 	let copied = $state(false);
-	let modalOpen = $state(false);
-	let modalView = $state<'totales' | 'retenciones'>('totales');
+	let breakdownOpen = $state(false);
 	let quoteModalOpen = $state(false);
 	let quote = createQuoteStore();
 	let template = $derived(resolveQuoteTemplate($formData.specialty));
 
-	function openModal(view: 'totales' | 'retenciones') {
-		modalView = view;
-		modalOpen = true;
-	}
+	// Confirmación de "Nueva cotización": primer clic arma, segundo confirma
+	let resetArmed = $state(false);
+	let resetTimer: ReturnType<typeof setTimeout> | null = null;
 
-	function closeModal() {
-		modalOpen = false;
+	function handleReset() {
+		if (!resetArmed) {
+			resetArmed = true;
+			resetTimer = setTimeout(() => (resetArmed = false), 5000);
+			return;
+		}
+		if (resetTimer) clearTimeout(resetTimer);
+		resetArmed = false;
+		resetCalculator();
 	}
 
 	function handlePrint() {
@@ -158,89 +163,101 @@
 
 <div class="flex h-full flex-col">
 	<div class="flex-1 space-y-5">
-		<ProfileSummary
-			{currentStep}
-			{profileReady}
-			{level}
-			{result}
-			{formulaSteps}
-			{copied}
-			onCopy={handleCopy}
-		/>
+		<!-- Hero: un solo número protagonista -->
+		<section
+			aria-live="polite"
+			class="rounded-2xl border border-[#ffd200]/30 bg-[#ffd200]/5 p-5 sm:p-6"
+		>
+			{#if currentStep === 2 && result}
+				<p class="text-sm font-medium text-[#e0e3e5]">Lo que debes cobrar</p>
+				<p class="font-[Montserrat] text-4xl font-bold break-words text-[#ffd200] sm:text-5xl">
+					Cobra {formatCOP(result.totalSugerido)}
+				</p>
+				<p class="mt-2 text-sm text-[#e0e3e5]">
+					Después de retenciones recibirás <strong class="text-[#22C55E]"
+						>{formatCOP(result.netoRecibir)}</strong
+					>
+				</p>
+			{:else if result}
+				<p class="text-sm font-medium text-[#e0e3e5]">Tu hora vale</p>
+				<p class="font-[Montserrat] text-4xl font-bold break-words text-[#ffd200] sm:text-5xl">
+					{formatCOP(result.hourlyRate)}
+				</p>
+				<p class="mt-2 text-sm text-[#e0e3e5]">
+					COP por hora según tu perfil. Define el proyecto para saber cuánto cobrar en total.
+				</p>
+			{:else}
+				<p class="text-sm font-medium text-[#e0e3e5]">Tu tarifa aparecerá aquí</p>
+				<p class="mt-2 text-sm text-[#999077]">
+					Completa tu nivel de experiencia y sueldo para ver cuánto vale tu hora.
+				</p>
+			{/if}
+		</section>
+
+		<ProfileSummary {currentStep} {profileReady} {level} {result} {copied} onCopy={handleCopy} />
+
+		{#if result}
+			<details class="group rounded-2xl border border-white/10 bg-[#14181a]/80">
+				<summary
+					class="flex cursor-pointer items-center justify-between p-5 text-sm font-medium text-[#e0e3e5] transition-colors hover:text-white sm:px-6"
+				>
+					¿Cómo lo calculamos?
+					<svg
+						class="h-4 w-4 text-[#999077] transition-transform duration-200 group-open:rotate-180"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+					>
+						<path d="M6 9l6 6 6-6" />
+					</svg>
+				</summary>
+				<div class="grid gap-3 px-5 pb-5 sm:grid-cols-2 sm:px-6">
+					{#each formulaSteps as step, i (i)}
+						<div
+							class="flex items-center justify-between rounded-xl border border-[#ffd200]/10 bg-[#201f16]/60 p-3"
+						>
+							<div>
+								<p class="font-mono text-xs text-[#ffd200]">{step.op}</p>
+								<p class="text-xs text-[#b7aa7a]">{step.label}</p>
+								<p class="text-xs leading-snug text-[#999077]">{step.hint}</p>
+							</div>
+							<span class="text-sm font-semibold text-[#fff2d1]">{formatCOP(step.value)}</span>
+						</div>
+					{/each}
+					<p class="text-xs leading-relaxed text-[#999077] sm:col-span-2">
+						Fórmula: sueldo ÷ {MONTHLY_HOURS} horas (jornada legal) × {FREELANCE_FACTOR} × nivel × {RISK_FACTOR}
+						= tarifa por hora. Valores 2026, revisados el {LEGAL_2026.ultimaRevision}.
+					</p>
+				</div>
+			</details>
+		{/if}
 
 		{#if currentStep === 2}
-			<ProjectSummary {projectReady} {result} {durationLabel} {totalHours} />
+			<ProjectSummary {projectReady} {result} {durationLabel} />
 
 			{#if result}
-				<section class="rounded-2xl border border-[#ffd200]/30 bg-[#ffd200]/5 p-5 sm:p-6">
-					<p class="text-[11px] tracking-[0.2em] text-[#ffd200]/70 uppercase">
-						Para recibir {formatCOP(result.netoRecibir)} netos, cobra
-					</p>
-					<p class="font-[Montserrat] text-3xl font-bold text-[#ffd200] sm:text-4xl">
-						{formatCOP(result.totalSugerido)}
-					</p>
-					<dl class="mt-4 space-y-2 text-sm">
-						<div class="flex justify-between">
-							<dt class="text-[#e0e3e5]/70">Total del proyecto</dt>
-							<dd class="font-medium text-white">{formatCOP(result.total)}</dd>
-						</div>
-						<div class="flex justify-between">
-							<dt class="text-[#e0e3e5]/70">Retenciones del cliente (DIAN + ICA)</dt>
-							<dd class="font-medium text-[#ffb4aa]">
-								−{formatCOP(result.retenciones.totalRetenido)}
-							</dd>
-						</div>
-						<div class="flex justify-between border-t border-white/10 pt-2">
-							<dt class="font-medium text-white">Neto que recibes</dt>
-							<dd class="font-bold text-[#22C55E]">{formatCOP(result.netoRecibir)}</dd>
-						</div>
-						{#if result.iva > 0}
-							<div class="flex justify-between text-xs">
-								<dt class="text-[#e0e3e5]/60">+ IVA 19% a facturar (lo declaras a la DIAN)</dt>
-								<dd class="text-[#e0e3e5]/80">{formatCOP(result.iva)}</dd>
-							</div>
-						{/if}
-					</dl>
-				</section>
-
 				<section class="rounded-2xl border border-white/10 bg-[#14181a]/80 p-5 sm:p-6">
-					<div class="mb-4">
-						<p class="text-[11px] tracking-[0.2em] text-[#999077]/60 uppercase">
-							Totales y retenciones
-						</p>
-						<h3 class="font-[Montserrat] text-lg font-semibold text-white">
-							Lo que cobras vs. lo que recibes
-						</h3>
-					</div>
-					<div class="grid grid-cols-2 gap-3">
+					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 						<Button
 							as="button"
 							variant="outline"
 							size="md"
 							class="w-full"
-							onclick={() => openModal('totales')}
+							onclick={() => (breakdownOpen = true)}
 						>
-							Ver totales
+							Ver desglose
 						</Button>
 						<Button
 							as="button"
-							variant="secondary"
+							variant="primary"
 							size="md"
 							class="w-full"
-							onclick={() => openModal('retenciones')}
+							onclick={() => (quoteModalOpen = true)}
 						>
-							Ver retenciones legales
+							Ver cotización formal
 						</Button>
 					</div>
-					<Button
-						as="button"
-						variant="primary"
-						size="md"
-						class="mt-3 w-full"
-						onclick={() => (quoteModalOpen = true)}
-					>
-						Ver cotización formal
-					</Button>
 				</section>
 			{/if}
 		{/if}
@@ -250,96 +267,95 @@
 		as="button"
 		variant="ghost"
 		size="md"
-		class="mt-5 w-full border border-white/10"
-		onclick={resetCalculator}
+		class="mt-5 w-full border {resetArmed
+			? 'border-[#ffb4aa]/50 text-[#ffb4aa]'
+			: 'border-white/10'}"
+		onclick={handleReset}
 	>
-		↺ Nueva cotización
+		{#if resetArmed}
+			¿Borrar todos los datos? Toca de nuevo para confirmar
+		{:else}
+			↺ Nueva cotización
+		{/if}
 	</Button>
 </div>
 
-<Modal
-	open={modalOpen}
-	onclose={closeModal}
-	title={modalView === 'totales' ? 'Desglose de totales' : 'Retenciones legales'}
->
-	{#if modalView === 'totales'}
-		<div class="space-y-4">
-			<div class="flex justify-between text-sm">
-				<span class="text-[#e0e3e5]/70">Subtotal</span>
-				<span class="font-medium text-white">{formatCOP(result?.subtotal ?? 0)}</span>
-			</div>
-			<div class="flex justify-between text-sm">
-				<span class="text-[#e0e3e5]/70">Extra ({$formData.extraPercentage}%)</span>
-				<span class="font-medium text-white">+{formatCOP(result?.extraAmount ?? 0)}</span>
-			</div>
-			<div class="flex justify-between border-t border-white/10 pt-3 text-base">
-				<span class="font-medium text-[#ffd200]">Total a cobrar</span>
-				<span class="font-bold text-[#ffd200]">{formatCOP(result?.total ?? 0)}</span>
-			</div>
-			{#if result && result.iva > 0}
+<Modal open={breakdownOpen} onclose={() => (breakdownOpen = false)} title="Desglose">
+	{#if result}
+		<div class="space-y-6">
+			<!-- Sección: totales -->
+			<div class="space-y-4">
+				<h4 class="text-sm font-semibold tracking-wide text-white uppercase">Totales</h4>
 				<div class="flex justify-between text-sm">
-					<span class="text-[#e0e3e5]/70">IVA 19%</span>
-					<span class="font-medium text-white">+{formatCOP(result.iva)}</span>
+					<span class="text-[#e0e3e5]">Subtotal</span>
+					<span class="font-medium text-white">{formatCOP(result.subtotal)}</span>
 				</div>
 				<div class="flex justify-between text-sm">
-					<span class="text-[#e0e3e5]/70">Total factura con IVA</span>
-					<span class="font-medium text-white">{formatCOP(result.totalConIva)}</span>
+					<span class="text-[#e0e3e5]">Margen del proyecto ({$formData.extraPercentage}%)</span>
+					<span class="font-medium text-white">+{formatCOP(result.extraAmount)}</span>
 				</div>
-			{/if}
-			<div class="flex justify-between border-t border-white/10 pt-3 text-sm">
-				<span class="text-[#ffb4aa]/80">Retenciones estimadas</span>
-				<span class="font-medium text-[#ffb4aa]"
-					>−{formatCOP(result?.retenciones.totalRetenido ?? 0)}</span
-				>
+				<div class="flex justify-between border-t border-white/10 pt-3 text-base">
+					<span class="font-medium text-white">Valor del trabajo (antes de retenciones)</span>
+					<span class="font-bold text-white">{formatCOP(result.total)}</span>
+				</div>
+				{#if result.iva > 0}
+					<div class="flex justify-between text-sm">
+						<span class="text-[#e0e3e5]">IVA 19%</span>
+						<span class="font-medium text-white">+{formatCOP(result.iva)}</span>
+					</div>
+					<div class="flex justify-between text-sm">
+						<span class="text-[#e0e3e5]">Total factura con IVA</span>
+						<span class="font-medium text-white">{formatCOP(result.totalConIva)}</span>
+					</div>
+				{/if}
 			</div>
-			<div class="flex justify-between text-base">
-				<span class="font-medium text-white">Neto que recibes</span>
-				<span class="font-bold text-white">{formatCOP(result?.netoRecibir ?? 0)}</span>
-			</div>
-			<div class="mt-2 rounded-xl border border-[#ffd200]/20 bg-[#ffd200]/5 p-3">
+
+			<!-- Sección: retenciones -->
+			<div class="space-y-4">
+				<h4 class="text-sm font-semibold tracking-wide text-white uppercase">
+					Retenciones legales
+				</h4>
 				<div class="flex justify-between text-sm">
-					<span class="text-[#fff2d1]">Para no verte afectado, cobra</span>
-					<span class="font-semibold text-[#ffd200]">{formatCOP(result?.totalSugerido ?? 0)}</span>
+					<span class="text-[#e0e3e5]">
+						Retención en la fuente
+						<span class="text-xs text-[#999077]">({result.retenciones.detalleFuente})</span>
+					</span>
+					<span class="font-medium text-[#ffb4aa]"
+						>−{formatCOP(result.retenciones.retencionFuente)}</span
+					>
+				</div>
+				<div class="flex justify-between text-sm">
+					<span class="text-[#e0e3e5]">
+						ICA <span class="text-xs text-[#999077]">({result.retenciones.icaPorMil}‰)</span>
+					</span>
+					<span class="font-medium text-[#ffb4aa]">−{formatCOP(result.retenciones.ica)}</span>
+				</div>
+				<div class="flex justify-between border-t border-white/10 pt-3 text-sm">
+					<span class="text-[#ffb4aa]"
+						>Retenciones estimadas ({result.retenciones.porcentajeTotal}%)</span
+					>
+					<span class="font-medium text-[#ffb4aa]"
+						>−{formatCOP(result.retenciones.totalRetenido)}</span
+					>
+				</div>
+				<div class="flex justify-between text-base">
+					<span class="font-medium text-white">Lo que recibes</span>
+					<span class="font-bold text-[#22C55E]">{formatCOP(result.netoRecibir)}</span>
+				</div>
+				<div class="rounded-xl border border-[#ffd200]/20 bg-[#ffd200]/5 p-3">
+					<div class="flex justify-between text-sm">
+						<span class="text-[#fff2d1]">Lo que debes cobrar</span>
+						<span class="font-semibold text-[#ffd200]">{formatCOP(result.totalSugerido)}</span>
+					</div>
 				</div>
 			</div>
-			<p class="pt-1 text-xs leading-relaxed text-white/60">
-				El cliente retiene aproximadamente el {result?.retenciones.porcentajeTotal ?? 0}% del valor
-				total (retención en la fuente + ICA). Si cobras este monto, después de las retenciones
-				recibirás el neto que esperas. De lo contrario, el dinero retenido sale de tu bolsillo.
-			</p>
-		</div>
-	{:else}
-		<div class="space-y-4">
-			<div class="flex justify-between text-sm">
-				<span class="text-[#e0e3e5]/70">
-					Retención en la fuente
-					<span class="text-xs text-[#999077]/60">({result?.retenciones.detalleFuente})</span>
-				</span>
-				<span class="font-medium text-[#ffb4aa]"
-					>−{formatCOP(result?.retenciones.retencionFuente ?? 0)}</span
-				>
-			</div>
-			<div class="flex justify-between text-sm">
-				<span class="text-[#e0e3e5]/70">
-					ICA <span class="text-xs text-[#999077]/60">({result?.retenciones.icaPorMil}‰)</span>
-				</span>
-				<span class="font-medium text-[#ffb4aa]">−{formatCOP(result?.retenciones.ica ?? 0)}</span>
-			</div>
-			<div class="flex justify-between border-t border-white/10 pt-3 text-base">
-				<span class="font-medium text-[#ffb4aa]">Total retenido</span>
-				<span class="font-bold text-[#ffb4aa]"
-					>−{formatCOP(result?.retenciones.totalRetenido ?? 0)}</span
-				>
-			</div>
-			<div class="flex justify-between border-t border-white/10 pt-3 text-base">
-				<span class="font-medium text-white">Tú recibes neto</span>
-				<span class="font-bold text-white">{formatCOP(result?.netoRecibir ?? 0)}</span>
-			</div>
-			<p class="pt-1 text-xs leading-relaxed text-white/60">
+
+			<p class="text-xs leading-relaxed text-[#999077]">
 				El cliente retiene estos valores y los paga a la DIAN y al municipio en tu nombre. Puedes
-				descontarlos en tu declaración de renta anual. Valores 2026 con UVT de
-				{formatCOP(LEGAL_2026.uvt)}.
-				{#if result?.retenciones.metodo === 'tablaArt383'}
+				descontarlos en tu declaración de renta anual. Si cobras el valor sugerido, después de las
+				retenciones recibirás el neto que esperas; de lo contrario, el dinero retenido sale de tu
+				bolsillo. Valores 2026 con UVT de {formatCOP(LEGAL_2026.uvt)}.
+				{#if result.retenciones.metodo === 'tablaArt383'}
 					Con la tabla del art. 383 se mensualiza el contrato, se restan tus aportes obligatorios a
 					salud y pensión (IBC = 40%) y el 25% de renta exenta.
 				{/if}
