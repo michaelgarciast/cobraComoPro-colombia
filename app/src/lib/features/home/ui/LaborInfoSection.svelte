@@ -141,9 +141,9 @@
 				<div class="relative mt-4 flex items-end justify-between gap-4">
 					<div>
 						<p class="font-[Montserrat] text-2xl font-bold text-white/40 line-through">
-							{jornada.actual.horasSemanales} h
+							{jornada.anterior.horasSemanales} h
 						</p>
-						<p class="text-[10px] text-[#999077]">vigente hasta el {jornada.actual.vigenteHasta}</p>
+						<p class="text-[10px] text-[#999077]">hasta el {jornada.anterior.vigenteHasta}</p>
 					</div>
 					<svg
 						class="h-5 w-5 shrink-0 text-[#ffd200]"
@@ -159,9 +159,11 @@
 					</svg>
 					<div class="text-right">
 						<p class="font-[Montserrat] text-3xl font-extrabold text-[#ffd200]">
-							{jornada.nueva.horasSemanales} h
+							{jornada.vigente.horasSemanales} h
 						</p>
-						<p class="text-[10px] text-[#999077]">desde el {jornada.nueva.vigenteDesde}</p>
+						<p class="text-[10px] text-[#999077]">
+							vigente desde el {jornada.vigente.vigenteDesde}
+						</p>
 					</div>
 				</div>
 

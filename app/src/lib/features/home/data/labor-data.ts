@@ -1,30 +1,31 @@
 import type { LaborData2026 } from '$lib/features/home/types';
+import { LEGAL_2026 } from '$lib/shared/legal/colombia-2026';
+
+const { smmlv, auxilioTransporte, jornada } = LEGAL_2026;
 
 export const laborData2026: LaborData2026 = {
 	salarioMinimo: {
-		mensual: 1_750_905,
-		diario: 58_363,
-		hora: 7_295,
+		mensual: smmlv,
+		diario: Math.round(smmlv / 30),
+		hora: Math.round(smmlv / jornada.divisorHoraOrdinaria),
 		incremento: '23%'
 	},
 	auxilioTransporte: {
-		mensual: 249_095,
-		diario: 8_303,
+		mensual: auxilioTransporte,
+		diario: Math.round(auxilioTransporte / 30),
 		salarioVital: 2_000_000,
 		incremento: '24.5%'
 	},
 	jornadaLaboral: {
-		actual: {
-			horasSemanales: 44,
-			horasDiarias: 8,
-			vigenteHasta: '14 de julio de 2026'
+		anterior: {
+			horasSemanales: jornada.horasSemanalesAnterior,
+			vigenteHasta: jornada.vigenteHastaAnterior
 		},
-		nueva: {
-			horasSemanales: 42,
-			horasDiarias: 8,
-			vigenteDesde: '15 de julio de 2026'
+		vigente: {
+			horasSemanales: jornada.horasSemanales,
+			vigenteDesde: jornada.vigenteDesde
 		},
-		ley: 'Ley 2101 de 2021 - Reducción progresiva de jornada'
+		ley: jornada.ley
 	},
 	sectores: [
 		{
