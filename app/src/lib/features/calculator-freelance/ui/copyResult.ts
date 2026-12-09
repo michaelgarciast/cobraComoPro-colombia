@@ -25,8 +25,13 @@ export async function copyResult(params: CopyParams): Promise<void> {
 		`Subtotal: ${formatCOP(result.subtotal)}`,
 		extraPercentage > 0 ? `Extra (${extraPercentage}%): +${formatCOP(result.extraAmount)}` : '',
 		`Total a cobrar: ${formatCOP(result.total)}`,
+		result.iva > 0
+			? `IVA 19%: +${formatCOP(result.iva)} (total factura ${formatCOP(result.totalConIva)})`
+			: '',
 		``,
 		`⚠️ Retenciones estimadas: -${formatCOP(result.retenciones.totalRetenido)} (${result.retenciones.porcentajeTotal}%)`,
+		`   Ret. fuente (${result.retenciones.detalleFuente}): -${formatCOP(result.retenciones.retencionFuente)}`,
+		`   ICA (${result.retenciones.icaPorMil}‰): -${formatCOP(result.retenciones.ica)}`,
 		`Neto a recibir: ${formatCOP(result.netoRecibir)}`,
 		``,
 		`💡 Para recibir ${formatCOP(result.total)} neto, cobrar: ${formatCOP(result.totalSugerido)}`

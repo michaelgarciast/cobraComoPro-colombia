@@ -7,6 +7,8 @@
 		isStep1Valid
 	} from '$lib/features/calculator-freelance';
 	import { TricolorBar } from '$lib/shared/ui/components';
+	import { MONTHLY_HOURS } from '$lib/features/calculator-freelance/utils/calculation';
+	import { LEGAL_2026 } from '$lib/shared/legal/colombia-2026';
 
 	let { data } = $props();
 </script>
@@ -159,8 +161,9 @@
 			<div class="absolute inset-y-0 left-0 w-1 bg-[#ffd200]/50"></div>
 			<p class="mb-1 font-semibold text-[#e0e3e5]/80">Cómo se calcula tu tarifa</p>
 			<p>
-				Fórmula: sueldo ÷ 192 × 1.7 × nivel × 1.2 = tarifa/hora · Retenciones: Ret. Fuente 11% + ICA
-				0.966%
+				Fórmula: sueldo ÷ {MONTHLY_HOURS} h (jornada legal de 42 h) × 1.7 × nivel × 1.2 = tarifa/hora
+				· Retención en la fuente: 10%/11% (art. 392 ET) o tabla del art. 383 ET · ICA según tu municipio
+				· Valores 2026, revisados el {LEGAL_2026.ultimaRevision}.
 			</p>
 		</aside>
 	</div>
